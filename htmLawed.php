@@ -1,14 +1,37 @@
 <?php
 
-/*
-htmLawed 1.2.7, 10 April 2022
-Copyright Santosh Patnaik
-Dual licensed with LGPL 3 and GPL 2+
-A PHP Labware internal utility - www.bioinformatics.org/phplabware/internal_utilities/htmLawed
-
-See htmLawed_README.txt/htm
+/**
+ * htmLawed.php – Filter/sanitize HTML text.
+ *
+ * Use: $out = htmLawed($in, $config, $spec); see htmLawed_README.
+ *
+ * Code overview in htmLawed_README §5.6. Familiarity with HTML standards and
+ * documentation on htmLawed configuration required to understand code.
+ *
+ * A PHP Labware internal utility - bioinformatics.org/phplabware.
+ *
+ * @author     Santosh Patnaik <drpatnaikREMOVECAPS@yahoo.com>
+ * @copyright  (c) 2007-, Santosh Patnaik
+ * @dependency None
+ *
+ * @license    LGPL 3 and GPL 2+ dual license
+ *
+ * @see       https://bioinformatics.org/phplabware/internal_utilities/htmLawed
+ * @php        >=4.4
+ * @time       2022-07-02
+ *
+ * @version    1.2.9
  */
 
+/*
+ * Main function.
+ * Calls all other functions (alphabetically ordered further below).
+ *
+ * @param  string $t HTM.
+ * @param  mixed  $C $config configuration option.
+ * @param  mixed  $S $spec specification option.
+ * @return string    Filtered/sanitized $t.
+ */
 function htmLawed($t, $C = 1, $S = [])
 {
     $C = is_array($C) ? $C : [];
@@ -1076,10 +1099,20 @@ function hl_tag2(&$e, &$a, $t = 1)
     return '';
 }
 
-function hl_tidy($t, $w, $p)
+/**
+ * Tidy/beautify HTM by adding newline and other spaces (padding),
+ * or compact by removing unnecessary spaces.
+ *
+ * @param string $t         HTM
+ * @param mixed  $format    -1 (compact) or string (type of padding)
+ * @param string $parentEle parent element of $t
+ *
+ * @return mixed transformed attribute string (may be empty) or 0
+ */
+function hl_tidy($t, $format, $parentEle)
 {
     // tidy/compact HTM
-    if (strpos(' pre,script,textarea', "$p,")) {
+    if (strpos(' pre,script,textarea', "$parentEle,")) {
         return $t;
     }
     if (!function_exists('hl_aux2')) {
@@ -1089,7 +1122,7 @@ function hl_tidy($t, $w, $p)
         }
     }
     $t = preg_replace(['`(<\w[^>]*(?<!/)>)\s+`', '`\s+`', '`(<\w[^>]*(?<!/)>) `'], [' $1', ' ', '$1'], preg_replace_callback(['`(<(!\[CDATA\[))(.+?)(\]\]>)`sm', '`(<(!--))(.+?)(-->)`sm', '`(<(pre|script|textarea)[^>]*?>)(.+?)(</\2>)`sm'], 'hl_aux2', $t));
-    if (($w = strtolower($w)) === -1) {
+    if (($w = strtolower($format)) === -1) {
         return str_replace(["\x01", "\x02", "\x03", "\x04", "\x05", "\x07"], ['<', '>', "\n", "\r", "\t", ' '], $t);
     }
     $s = strpos(" $w", 't') ? "\t" : ' ';
@@ -1105,7 +1138,7 @@ function hl_tidy($t, $w, $p)
         $n = $N;
         $t = $T;
         ob_start();
-        if (isset($d[$p])) {
+        if (isset($d[$parentEle])) {
             echo str_repeat($s, ++$n);
         }
         echo ltrim(array_shift($t));
@@ -1151,15 +1184,78 @@ function hl_tidy($t, $w, $p)
     }
     $t = str_replace(["\n ", " \n"], "\n", preg_replace('`[\n]\s*?[\n]+`', "\n", ob_get_contents()));
     ob_end_clean();
-    if (($l = strpos(" $w", 'r') ? (strpos(" $w", 'n') ? "\r\n" : "\r") : 0)) {
-        $t = str_replace("\n", $l, $t);
+    if (($newline = strpos(" $format", 'r') ? (strpos(" $format", 'n') ? "\r\n" : "\r") : 0)) {
+        $t = str_replace("\n", $newline, $t);
     }
 
     return str_replace(["\x01", "\x02", "\x03", "\x04", "\x05", "\x07"], ['<', '>', "\n", "\r", "\t", ' '], $t);
 }
 
+/**
+ * Handle URL to convert to relative/absolute type,
+ * block scheme, or add anti-spam text.
+ *
+ * @param mixed $url  URL string, or array with URL value (if $attr is null)
+ * @param mixed $attr attribute name string, or null (if $url is array)
+ *
+ * @return string with URL after any conversion/obfuscation
+ */
+function hl_url($url, $attr = null)
+{
+    global $C;
+    $preUrl = $postUrl = '';
+    static $blocker = 'denied:';
+    if (null === $attr) { // style attribute value
+        $attr = 'style';
+        $preUrl = $url[1];
+        $postUrl = $url[3];
+        $url = trim($url[2]);
+    }
+    $okSchemeAr = isset($C['schemes'][$attr]) ? $C['schemes'][$attr] : $C['schemes']['*'];
+    if (isset($okSchemeAr['!']) && substr($url, 0, 7) !== $blocker) {
+        $url = "{$blocker}{$url}";
+    }
+    if (isset($okSchemeAr['*'])
+      || !strcspn($url, '#?;')
+      || substr($url, 0, strlen($blocker)) === $blocker
+    ) {
+        return "{$preUrl}{$url}{$postUrl}";
+    }
+    if (preg_match('`^([^:?[@!$()*,=/\'\]]+?)(:|&#(58|x3a);|%3a|\\\\0{0,4}3a).`i', $url, $m)
+      && !isset($okSchemeAr[strtolower($m[1])]) // Special crafting suggests malice
+    ) {
+        return "{$preUrl}{$blocker}{$url}{$postUrl}";
+    }
+    if ($C['abs_url']) {
+        if (-1 === $C['abs_url'] && 0 === strpos($url, $C['base_url'])) { // Make URL relative
+            $url = substr($url, strlen($C['base_url']));
+        } elseif (empty($m[1])) { // Make URL absolute
+            if ('//' === substr($url, 0, 2)) {
+                $url = substr($C['base_url'], 0, strpos($C['base_url'], ':') + 1) . $url;
+            } elseif ('/' === $url[0]) {
+                $url = preg_replace('`(^.+?://[^/]+)(.*)`', '$1', $C['base_url']) . $url;
+            } elseif (strcspn($url, './')) {
+                $url = $C['base_url'] . $url;
+            } else {
+                preg_match('`^([a-zA-Z\d\-+.]+://[^/]+)(.*)`', $C['base_url'], $m);
+                $url = preg_replace('`(?<=/)\./`', '', $m[2] . $url);
+                while (preg_match('`(?<=/)([^/]{3,}|[^/.]+?|\.[^/.]|[^/.]\.)/\.\./`', $url)) {
+                    $url = preg_replace('`(?<=/)([^/]{3,}|[^/.]+?|\.[^/.]|[^/.]\.)/\.\./`', '', $url);
+                }
+                $url = $m[1] . $url;
+            }
+        }
+    }
+
+    return "{$preUrl}{$url}{$postUrl}";
+}
+
+/**
+ * Report version.
+ *
+ * @return string version
+ */
 function hl_version()
 {
-    // version
-    return '1.2.7';
+    return '1.2.9';
 }
