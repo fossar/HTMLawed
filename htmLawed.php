@@ -106,13 +106,19 @@ function htmLawed($t, $C = 1, $S = [])
 
     // -- Configure URL handling.
 
-    $x = (isset($C['schemes'][2]) && strpos($C['schemes'], ':')) ? strtolower($C['schemes']) : 'href: aim, feed, file, ftp, gopher, http, https, irc, mailto, news, nntp, sftp, ssh, tel, telnet' . (empty($C['safe']) ? ', app, javascript; *: data, javascript, ' : '; *:') . 'file, http, https';
+    $x = (isset($C['schemes'][2]) && strpos($C['schemes'], ':')
+        ? strtolower($C['schemes'])
+        : 'href: aim, feed, file, ftp, gopher, http, https, irc, mailto, news, nntp, sftp, ssh, tel, telnet')
+       . (empty($C['safe'])
+          ? ', app, javascript; *: data, javascript, '
+          : '; *:')
+       . 'file, http, https';
     $C['schemes'] = [];
     foreach (explode(';', trim(str_replace([' ', "\t", "\r", "\n"], '', $x), ';')) as $v) {
-        $x = $x2 = null;
-        list($x, $x2) = explode(':', $v, 2);
-        if ($x2) {
-            $C['schemes'][$x] = array_flip(explode(',', $x2));
+        $x = $y = null;
+        list($x, $y) = explode(':', $v, 2);
+        if ($y) {
+            $C['schemes'][$x] = array_flip(explode(',', $y));
         }
     }
     if (!isset($C['schemes']['*'])) {
@@ -128,9 +134,20 @@ function htmLawed($t, $C = 1, $S = [])
     if (!isset($C['base_url']) || !preg_match('`^[a-zA-Z\d.+\-]+://[^/]+/(.+?/)?$`', $C['base_url'])) {
         $C['base_url'] = $C['abs_url'] = 0;
     }
-    // config rest
+
+    // -- Configure other parameters.
+
     $C['and_mark'] = empty($C['and_mark']) ? 0 : 1;
-    $C['anti_link_spam'] = (isset($C['anti_link_spam']) && is_array($C['anti_link_spam']) && 2 === count($C['anti_link_spam']) && (empty($C['anti_link_spam'][0]) || hl_regex($C['anti_link_spam'][0])) && (empty($C['anti_link_spam'][1]) || hl_regex($C['anti_link_spam'][1]))) ? $C['anti_link_spam'] : 0;
+    $C['anti_link_spam'] =
+    (isset($C['anti_link_spam'])
+     && is_array($C['anti_link_spam'])
+     && 2 === count($C['anti_link_spam'])
+     && (empty($C['anti_link_spam'][0])
+         || hl_regex($C['anti_link_spam'][0]))
+     && (empty($C['anti_link_spam'][1])
+         || hl_regex($C['anti_link_spam'][1])))
+    ? $C['anti_link_spam']
+    : 0;
     $C['anti_mail_spam'] = isset($C['anti_mail_spam']) ? $C['anti_mail_spam'] : 0;
     $C['any_custom_element'] = (!isset($C['any_custom_element']) || !empty($C['any_custom_element'])) ? 1 : 0;
     $C['balance'] = isset($C['balance']) ? (bool) $C['balance'] : 1;
@@ -155,55 +172,90 @@ function htmLawed($t, $C = 1, $S = [])
     $C['xml:lang'] = isset($C['xml:lang']) ? $C['xml:lang'] : 0;
 
     if (isset($GLOBALS['C'])) {
-        $reC = $GLOBALS['C'];
+        $oldC = $GLOBALS['C'];
     }
     $GLOBALS['C'] = $C;
+
+    // Set $S array ($spec).
+
     $S = is_array($S) ? $S : hl_spec($S);
     if (isset($GLOBALS['S'])) {
-        $reS = $GLOBALS['S'];
+        $oldS = $GLOBALS['S'];
     }
     $GLOBALS['S'] = $S;
 
-    $t = preg_replace('`[\x00-\x08\x0b-\x0c\x0e-\x1f]`', '', $t);
-    if ($C['clean_ms_char']) {
+    // Handle characters.
+
+    $t = preg_replace('`[\x00-\x08\x0b-\x0c\x0e-\x1f]`', '', $t); // Remove illegal
+    if ($C['clean_ms_char']) { // Convert MS Windows CP-1252
         $x = ["\x7f" => '', "\x80" => '&#8364;', "\x81" => '', "\x83" => '&#402;', "\x85" => '&#8230;', "\x86" => '&#8224;', "\x87" => '&#8225;', "\x88" => '&#710;', "\x89" => '&#8240;', "\x8a" => '&#352;', "\x8b" => '&#8249;', "\x8c" => '&#338;', "\x8d" => '', "\x8e" => '&#381;', "\x8f" => '', "\x90" => '', "\x95" => '&#8226;', "\x96" => '&#8211;', "\x97" => '&#8212;', "\x98" => '&#732;', "\x99" => '&#8482;', "\x9a" => '&#353;', "\x9b" => '&#8250;', "\x9c" => '&#339;', "\x9d" => '', "\x9e" => '&#382;', "\x9f" => '&#376;'];
-        $x = $x + (1 === $C['clean_ms_char'] ? ["\x82" => '&#8218;', "\x84" => '&#8222;', "\x91" => '&#8216;', "\x92" => '&#8217;', "\x93" => '&#8220;', "\x94" => '&#8221;'] : ["\x82" => '\'', "\x84" => '"', "\x91" => '\'', "\x92" => '\'', "\x93" => '"', "\x94" => '"']);
+        $x = $x
+           + (1 === $C['clean_ms_char']
+              ? ["\x82" => '&#8218;', "\x84" => '&#8222;', "\x91" => '&#8216;', "\x92" => '&#8217;', "\x93" => '&#8220;', "\x94" => '&#8221;']
+              : ["\x82" => '\'', "\x84" => '"', "\x91" => '\'', "\x92" => '\'', "\x93" => '"', "\x94" => '"']);
         $t = strtr($t, $x);
     }
+
+    // Handle CDATA, comments, and entities.
+
     if ($C['cdata'] || $C['comment']) {
-        $t = preg_replace_callback('`<!(?:(?:--.*?--)|(?:\[CDATA\[.*?\]\]))>`sm', 'hl_cmtcd', $t);
+        $t = preg_replace_callback('`<!(?:(?:--.*?--)|(?:\[CDATA\[.*?\]\]))>`sm', 'hl_commentCdata', $t);
     }
-    $t = preg_replace_callback('`&amp;([a-zA-Z][a-zA-Z0-9]{1,30}|#(?:[0-9]{1,8}|[Xx][0-9A-Fa-f]{1,7}));`', 'hl_ent', str_replace('&', '&amp;', $t));
+    $t =
+    preg_replace_callback(
+      '`&amp;([a-zA-Z][a-zA-Z0-9]{1,30}|#(?:[0-9]{1,8}|[Xx][0-9A-Fa-f]{1,7}));`',
+      'hl_entity',
+      str_replace('&', '&amp;', $t));
     if ($C['unique_ids'] && !isset($GLOBALS['hl_Ids'])) {
         $GLOBALS['hl_Ids'] = [];
     }
+
     if ($C['hook']) {
         $t = $C['hook']($t, $C, $S);
     }
     if ($C['show_setting'] && preg_match('`^[a-z][a-z0-9_]*$`i', $C['show_setting'])) {
         $GLOBALS[$C['show_setting']] = ['config' => $C, 'spec' => $S, 'time' => microtime()];
     }
-    // main
+
+    // Handle remaining text.
+
     $t = preg_replace_callback('`<(?:(?:\s|$)|(?:[^>]*(?:>|$)))|>`m', 'hl_tag', $t);
     $t = $C['balance'] ? hl_bal($t, $C['keep_bad'], $C['parent']) : $t;
     $t = (($C['cdata'] || $C['comment']) && false !== strpos($t, "\x01")) ? str_replace(["\x01", "\x02", "\x03", "\x04", "\x05"], ['', '', '&', '<', '>'], $t) : $t;
     $t = $C['tidy'] ? hl_tidy($t, $C['tidy'], $C['parent']) : $t;
-    unset($C, $eleAr);
-    if (isset($reC)) {
-        $GLOBALS['C'] = $reC;
+
+    // Cleanup.
+
+    if ($C['show_setting'] && preg_match('`^[a-z][a-z0-9_]*$`i', $C['show_setting'])) {
+        $GLOBALS[$C['show_setting']] = ['config' => $C, 'spec' => $S, 'time' => microtime(true), 'version' => hl_version()];
     }
-    if (isset($reS)) {
-        $GLOBALS['S'] = $reS;
+    unset($C, $eleAr);
+    if (isset($oldC)) {
+        $GLOBALS['C'] = $oldC;
+    }
+    if (isset($oldS)) {
+        $GLOBALS['S'] = $oldS;
     }
 
     return $t;
 }
 
-function hl_attrval($a, $t, $p)
+/**
+ * Validate attribute value and possibly reset to a default.
+ *
+ * @param string $attr   attribute name
+ * @param string $value  attribute value
+ * @param array  $ruleAr array of rules derived from $spec
+ * @param string $ele    element
+ *
+ * @return mixed 0 if invalid $value,
+ *               or string with validated or default value
+ */
+function hl_attributeValue($attr, $value, $ruleAr, $ele)
 {
     // check attr val against $S
     static $ma = ['accesskey', 'class', 'itemtype', 'rel'];
-    $s = in_array($a, $ma, true) ? ' ' : ('srcset' === $a ? ',' : '');
+    $s = in_array($attr, $ma, true) ? ' ' : ('srcset' === $attr ? ',' : '');
     $r = [];
     $t = !empty($s) ? explode($s, $t) : [$t];
     foreach ($t as $tk => $tv) {
