@@ -34,29 +34,40 @@
  */
 function htmLawed($t, $C = 1, $S = [])
 {
+    // Standard elements including deprecated.
+
+    $eleAr = ['a' => 1, 'abbr' => 1, 'acronym' => 1, 'address' => 1, 'applet' => 1, 'area' => 1, 'article' => 1, 'aside' => 1, 'audio' => 1, 'b' => 1, 'bdi' => 1, 'bdo' => 1, 'big' => 1, 'blockquote' => 1, 'br' => 1, 'button' => 1, 'canvas' => 1, 'caption' => 1, 'center' => 1, 'cite' => 1, 'code' => 1, 'col' => 1, 'colgroup' => 1, 'command' => 1, 'data' => 1, 'datalist' => 1, 'dd' => 1, 'del' => 1, 'details' => 1, 'dialog' => 1, 'dfn' => 1, 'dir' => 1, 'div' => 1, 'dl' => 1, 'dt' => 1, 'em' => 1, 'embed' => 1, 'fieldset' => 1, 'figcaption' => 1, 'figure' => 1, 'font' => 1, 'footer' => 1, 'form' => 1, 'h1' => 1, 'h2' => 1, 'h3' => 1, 'h4' => 1, 'h5' => 1, 'h6' => 1, 'header' => 1, 'hgroup' => 1, 'hr' => 1, 'i' => 1, 'iframe' => 1, 'img' => 1, 'input' => 1, 'ins' => 1, 'isindex' => 1, 'kbd' => 1, 'keygen' => 1, 'label' => 1, 'legend' => 1, 'li' => 1, 'link' => 1, 'main' => 1, 'map' => 1, 'mark' => 1, 'menu' => 1, 'meta' => 1, 'meter' => 1, 'nav' => 1, 'noscript' => 1, 'object' => 1, 'ol' => 1, 'optgroup' => 1, 'option' => 1, 'output' => 1, 'p' => 1, 'param' => 1, 'picture' => 1, 'pre' => 1, 'progress' => 1, 'q' => 1, 'rb' => 1, 'rbc' => 1, 'rp' => 1, 'rt' => 1, 'rtc' => 1, 'ruby' => 1, 's' => 1, 'samp' => 1, 'script' => 1, 'section' => 1, 'select' => 1, 'slot' => 1, 'small' => 1, 'source' => 1, 'span' => 1, 'strike' => 1, 'strong' => 1, 'style' => 1, 'sub' => 1, 'summary' => 1, 'sup' => 1, 'table' => 1, 'tbody' => 1, 'td' => 1, 'template' => 1, 'textarea' => 1, 'tfoot' => 1, 'th' => 1, 'thead' => 1, 'time' => 1, 'tr' => 1, 'track' => 1, 'tt' => 1, 'u' => 1, 'ul' => 1, 'var' => 1, 'video' => 1, 'wbr' => 1];
+
+    // Set $C array ($config), using default parameters as needed.
+
     $C = is_array($C) ? $C : [];
     if (!empty($C['valid_xhtml'])) {
         $C['elements'] = empty($C['elements']) ? '*-acronym-big-center-dir-font-isindex-s-strike-tt' : $C['elements'];
         $C['make_tag_strict'] = isset($C['make_tag_strict']) ? $C['make_tag_strict'] : 2;
         $C['xml:lang'] = isset($C['xml:lang']) ? $C['xml:lang'] : 2;
     }
-    // config eles
-    $e = ['a' => 1, 'abbr' => 1, 'acronym' => 1, 'address' => 1, 'applet' => 1, 'area' => 1, 'article' => 1, 'aside' => 1, 'audio' => 1, 'b' => 1, 'bdi' => 1, 'bdo' => 1, 'big' => 1, 'blockquote' => 1, 'br' => 1, 'button' => 1, 'canvas' => 1, 'caption' => 1, 'center' => 1, 'cite' => 1, 'code' => 1, 'col' => 1, 'colgroup' => 1, 'command' => 1, 'data' => 1, 'datalist' => 1, 'dd' => 1, 'del' => 1, 'details' => 1, 'dialog' => 1, 'dfn' => 1, 'dir' => 1, 'div' => 1, 'dl' => 1, 'dt' => 1, 'em' => 1, 'embed' => 1, 'fieldset' => 1, 'figcaption' => 1, 'figure' => 1, 'font' => 1, 'footer' => 1, 'form' => 1, 'h1' => 1, 'h2' => 1, 'h3' => 1, 'h4' => 1, 'h5' => 1, 'h6' => 1, 'header' => 1, 'hgroup' => 1, 'hr' => 1, 'i' => 1, 'iframe' => 1, 'img' => 1, 'input' => 1, 'ins' => 1, 'isindex' => 1, 'kbd' => 1, 'keygen' => 1, 'label' => 1, 'legend' => 1, 'li' => 1, 'link' => 1, 'main' => 1, 'map' => 1, 'mark' => 1, 'menu' => 1, 'meta' => 1, 'meter' => 1, 'nav' => 1, 'noscript' => 1, 'object' => 1, 'ol' => 1, 'optgroup' => 1, 'option' => 1, 'output' => 1, 'p' => 1, 'param' => 1, 'picture' => 1, 'pre' => 1, 'progress' => 1, 'q' => 1, 'rb' => 1, 'rbc' => 1, 'rp' => 1, 'rt' => 1, 'rtc' => 1, 'ruby' => 1, 's' => 1, 'samp' => 1, 'script' => 1, 'section' => 1, 'select' => 1, 'slot' => 1, 'small' => 1, 'source' => 1, 'span' => 1, 'strike' => 1, 'strong' => 1, 'style' => 1, 'sub' => 1, 'summary' => 1, 'sup' => 1, 'table' => 1, 'tbody' => 1, 'td' => 1, 'template' => 1, 'textarea' => 1, 'tfoot' => 1, 'th' => 1, 'thead' => 1, 'time' => 1, 'tr' => 1, 'track' => 1, 'tt' => 1, 'u' => 1, 'ul' => 1, 'var' => 1, 'video' => 1, 'wbr' => 1]; // 122 incl. deprecated & some Ruby
+
+    // -- Configure for elements.
 
     if (!empty($C['safe'])) {
-        unset($e['applet'], $e['audio'], $e['canvas'], $e['dialog'], $e['embed'], $e['iframe'], $e['object'], $e['script'], $e['video']);
+        unset($eleAr['applet'], $eleAr['audio'], $eleAr['canvas'], $eleAr['dialog'], $eleAr['embed'], $eleAr['iframe'], $eleAr['object'], $eleAr['script'], $eleAr['video']);
     }
     $x = !empty($C['elements']) ? str_replace(["\n", "\r", "\t", ' '], '', strtolower($C['elements'])) : '*';
     if ('-*' === $x) {
-        $e = [];
+        $eleAr = [];
     } elseif (false === strpos($x, '*')) {
-        $e = array_flip(explode(',', $x));
+        $eleAr = array_flip(explode(',', $x));
     } else {
         if (isset($x[1])) {
-            if (strpos($x, '(')) {
-                $x = preg_replace_callback('`\([^()]+\)`', function ($m) {return str_replace(['(', ')', '-'], ['', '', 'A'], $m[0]); }, $x);
+            if (strpos($x, '(')) { // Temporarily replace hyphen of custom element, minus being special character
+                $x =
+          preg_replace_callback(
+            '`\([^()]+\)`',
+            function ($m) {
+                return str_replace(['(', ')', '-'], ['', '', 'A'], $m[0]);
+            },
+            $x);
             }
-
             preg_match_all('`(?:^|-|\+)[^\-+]+?(?=-|\+|$)`', $x, $m, \PREG_SET_ORDER);
             for ($i = count($m); --$i >= 0;) {
                 $m[$i] = $m[$i][0];
@@ -64,23 +75,37 @@ function htmLawed($t, $C = 1, $S = [])
             foreach ($m as $v) {
                 $v = str_replace('A', '-', $v);
                 if ('+' === $v[0]) {
-                    $e[substr($v, 1)] = 1;
+                    $eleAr[substr($v, 1)] = 1;
                 } elseif ('-' === $v[0]) {
                     if (strpos($v, '-', 1)) {
-                        $e[$v] = 1;
-                    } elseif (isset($e[($v = substr($v, 1))]) && !in_array('+' . $v, $m, true)) {
-                        unset($e[$v]);
+                        $eleAr[$v] = 1;
+                    } elseif (isset($eleAr[($v = substr($v, 1))]) && !in_array('+' . $v, $m, true)) {
+                        unset($eleAr[$v]);
                     }
                 }
             }
         }
     }
-    $C['elements'] = &$e;
-    // config attrs
+    $C['elements'] = &$eleAr;
+
+    // -- Configure for attributes.
+
     $x = !empty($C['deny_attribute']) ? strtolower(preg_replace('"\s+-"', '/', trim($C['deny_attribute']))) : '';
-    $x = array_flip((isset($x[0]) && '*' === $x[0]) ? explode('/', $x) : explode(',', $x . (!empty($C['safe']) ? ',on*' : '')));
+    $x = str_replace([' ', "\t", "\r", "\n"], '', $x);
+    $x =
+    array_flip(
+      (isset($x[0]) && '*' === $x[0])
+       ? preg_replace(
+           '`^[^*]`',
+           '-' . '\\0',
+           explode(
+             '/',
+             (!empty($C['safe']) ? preg_replace('`/on[^/]+`', '', $x) : $x)))
+       : array_filter(explode(',', $x . (!empty($C['safe']) ? ',on*' : ''))));
     $C['deny_attribute'] = $x;
-    // config URLs
+
+    // -- Configure URL handling.
+
     $x = (isset($C['schemes'][2]) && strpos($C['schemes'], ':')) ? strtolower($C['schemes']) : 'href: aim, feed, file, ftp, gopher, http, https, irc, mailto, news, nntp, sftp, ssh, tel, telnet' . (empty($C['safe']) ? ', app, javascript; *: data, javascript, ' : '; *:') . 'file, http, https';
     $C['schemes'] = [];
     foreach (explode(';', trim(str_replace([' ', "\t", "\r", "\n"], '', $x), ';')) as $v) {
@@ -163,7 +188,7 @@ function htmLawed($t, $C = 1, $S = [])
     $t = $C['balance'] ? hl_bal($t, $C['keep_bad'], $C['parent']) : $t;
     $t = (($C['cdata'] || $C['comment']) && false !== strpos($t, "\x01")) ? str_replace(["\x01", "\x02", "\x03", "\x04", "\x05"], ['', '', '&', '<', '>'], $t) : $t;
     $t = $C['tidy'] ? hl_tidy($t, $C['tidy'], $C['parent']) : $t;
-    unset($C, $e);
+    unset($C, $eleAr);
     if (isset($reC)) {
         $GLOBALS['C'] = $reC;
     }
