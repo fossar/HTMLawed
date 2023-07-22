@@ -34,4 +34,12 @@ class HTMLawedTest extends TestCase
 
         $this->assertSame($expectedOutput ?: $input, $output);
     }
+
+    public function testPictureBlocks()
+    {
+        $input = '<div><picture><source srcset="a.jpg, c.jpg 405w" /><img src="z.jpg" alt="image" /></picture></div>';
+
+        $output = htmLawed($input);
+        $this->assertSame($input, $output);
+    }
 }
