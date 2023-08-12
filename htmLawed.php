@@ -966,7 +966,7 @@ function hl_tag($t)
   if ($t == '>') {
     return '&gt;';
   }
-  if (!preg_match('`^<(/?)([a-zA-Z][^\s>]*)([^>]*?)\s?(/?)>$`m', $t, $m)) { // Get tag with element name and attributes
+  if (!preg_match('`^<(/?)([a-zA-Z][^\s>]*)([^>]*?)\s?(?P<selfclosing> /)?>$`m', $t, $m)) { // Get tag with element name and attributes
     return str_replace(array('<', '>'), array('&lt;', '&gt;'), $t);
   }
 
@@ -1008,7 +1008,7 @@ function hl_tag($t)
   // Handle closing tag.
 
   static $emptyEleAr = array('area'=>1, 'br'=>1, 'col'=>1, 'command'=>1, 'embed'=>1, 'hr'=>1, 'img'=>1, 'input'=>1, 'isindex'=>1, 'keygen'=>1, 'link'=>1, 'meta'=>1, 'param'=>1, 'source'=>1, 'track'=>1, 'wbr'=>1);
-  if (!empty($m[4])) {
+  if (!empty($m['selfclosing']) || false !== strpos($m[2], '/')) {
     if (!isset($emptyEleAr[$ele])) {
       return ($C['keep_bad'] % 2
       ? str_replace(array('<', '>'), array('&lt;', '&gt;'), $t)

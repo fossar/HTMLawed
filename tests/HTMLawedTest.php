@@ -42,4 +42,42 @@ class HTMLawedTest extends TestCase
         $output = htmLawed($input);
         $this->assertSame($input, $output);
     }
+
+    public function dataForSelfClosingTags()
+    {
+        return [
+            'void element, missing trailing slash' => [
+                '<div><img src="a.jpg" alt="image"></div>',
+                '<div><img src="a.jpg" alt="image" /></div>',
+            ],
+            'void element, trailing slash' => [
+                '<div><img src="a.jpg" alt="image" /></div>',
+            ],
+            'standard element, end tag' => [
+                '<div><p>Hello world</p></div>',
+            ],
+            'standard element, illegal self-closing tag' => [
+                '<div><p/></div>',
+                '<div></div>',
+            ],
+            'standard element with attributes, illegal self-closing tag' => [
+                '<div><p id="a" /></div>',
+                '<div></div>',
+            ],
+            'standard element, missing end tag' => [
+                '<div><p>Hello world</p>',
+                '<div><p>Hello world</p></div>',
+            ],
+        ];
+    }
+
+    /**
+     * @dataProvider dataForSelfClosingTags
+     */
+    public function testSelfClosingTags($input, $expectedOutput = null)
+    {
+        $output = htmLawed($input);
+
+        $this->assertSame($expectedOutput ?: $input, $output);
+    }
 }
