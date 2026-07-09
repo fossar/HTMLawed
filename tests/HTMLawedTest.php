@@ -43,6 +43,14 @@ class HTMLawedTest extends TestCase
         $this->assertSame($input, $output);
     }
 
+    public function testDetailsAllowsFlowContentAfterSummary()
+    {
+        $input = '<details><summary>short description</summary><p>Hidden long text</p></details>';
+
+        $output = htmLawed($input);
+        $this->assertSame($input, $output);
+    }
+
     public function dataForSelfClosingTags()
     {
         return [
