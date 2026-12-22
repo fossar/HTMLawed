@@ -1079,12 +1079,16 @@ function hl_tag($t)
     $attrStr = preg_replace('`\x01[^\x01]*\x01`', '', $attrStr);
   }
   $attrStr = trim($attrStr, ' /');
+  // Match UTF-8 code points without changing the original ASCII whitespace delimiters.
+  $attrNamePattern = preg_match('//u', $attrStr)
+    ? '`^[^=\x09\x0a\x0b\x0c\x0d\x20/\x{7f}-\x{9f}]+`u'
+    : '`^[^=\s/\x7f-\x9f]+`';
   $attrAr = array();
   $state = 0;
   while (strlen($attrStr)) {
     $ok = 0; // For parsing errors, to deal with space, ", and ' characters
     switch ($state) {
-      case 0: if (preg_match('`^[^=\s/\x7f-\x9f]+`', $attrStr, $m)) { // Name
+      case 0: if (preg_match($attrNamePattern, $attrStr, $m)) { // Name
         $attr = strtolower($m[0]);
         $ok = $state = 1;
         $attrStr = ltrim(substr_replace($attrStr, '', 0, strlen($m[0])));

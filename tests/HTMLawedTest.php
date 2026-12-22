@@ -35,6 +35,22 @@ class HTMLawedTest extends TestCase
         $this->assertSame($expectedOutput ?: $input, $output);
     }
 
+    public function testUnicodeAttributeNameIsNotSplit()
+    {
+        $input = '<x-test 日本語="value">text</x-test>';
+
+        $output = htmLawed($input);
+        $this->assertSame($input, $output);
+    }
+
+    public function testMalformedCustomElementKeepsValidUtf8()
+    {
+        $output = htmLawed("<f-\t•>");
+
+        $this->assertSame('<f- •=""></f->', $output);
+        $this->assertSame(1, preg_match('//u', $output));
+    }
+
     public function testPictureBlocks()
     {
         $input = '<div><picture><source srcset="a.jpg, c.jpg 405w" /><img src="z.jpg" alt="image" /></picture></div>';
